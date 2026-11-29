@@ -345,12 +345,17 @@ header{gap:8px;padding:0 10px;}
 </div>
 
 <div id="orderModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:10000;justify-content:center;align-items:center;">
-    <div style="background:white;padding:20px;border-radius:10px;width:90%;max-width:400px;">
+    <div style="background:white;padding:20px;border-radius:10px;width:90%;max-width:400px;max-height:92vh;overflow-y:auto;">
         <h3 id="orderProductName" style="margin-bottom:10px;">পণ্যের নাম</h3>
         <p style="color:#ff007f;font-weight:bold;margin-bottom:15px;">দাম: <span id="orderProductPrice">0</span> ৳</p>
         <input type="text" id="buyerName" placeholder="আপনার নাম" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #ccc;border-radius:5px;">
         <input type="tel" id="buyerPhone" placeholder="মোবাইল নম্বর" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #ccc;border-radius:5px;">
-        <input type="number" id="sellPriceInput" oninput="showMyProfit()" placeholder="কাস্টমারের কাছে কত টাকায় বিক্রি করলেন?" style="width:100%;padding:10px;margin:8px 0;border:1px solid #1677ff;border-radius:6px;font-size:15px;">
+        <div style="display:flex;gap:10px;margin-bottom:10px;">
+            <input type="text" id="orderSize" placeholder="সাইজ / রং (যেমন: M, L, XL)" style="flex:2;min-width:0;padding:10px;border:1px solid #ccc;border-radius:5px;">
+            <input type="number" id="orderQty" value="1" min="1" max="100" oninput="showMyProfit()" placeholder="কতটি" style="flex:1;min-width:0;padding:10px;border:1px solid #ccc;border-radius:5px;">
+        </div>
+        <p id="orderTotalDisplay" style="font-size:14px;font-weight:bold;color:#333;margin-bottom:8px;"></p>
+        <input type="number" id="sellPriceInput" oninput="showMyProfit()" placeholder="কাস্টমারের কাছে প্রতিটি কত টাকায় বিক্রি করলেন?" style="width:100%;padding:10px;margin:8px 0;border:1px solid #1677ff;border-radius:6px;font-size:15px;">
         <p id="profitDisplay" style="font-size:14px;font-weight:bold;color:#0a8754;margin-bottom:12px;">আপনার লাভ: ০ ৳ (০ কয়েন)</p>
         <textarea id="buyerAddress" placeholder="সম্পূর্ণ ঠিকানা (গ্রাম/শহর, থানা, জেলা)" rows="3" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #ccc;border-radius:5px;"></textarea>
         <div style="display:flex;gap:10px;">
@@ -1008,19 +1013,28 @@ window.loadAdminOrders = async function(){
             <p><b>📞 ফোন:</b> ${escapeHTML(o.phone)}</p>
             <p><b>📍 ঠিকানা:</b> ${escapeHTML(o.address)}</p>
             <p><b>🛍️ পণ্য:</b> ${escapeHTML(o.products?.name || 'N/A')} (৳${escapeHTML(o.total_price)})</p>
+            <p><b>📏 সাইজ:</b> ${escapeHTML(o.size || '—')} | <b>🔢 পরিমাণ:</b> ${escapeHTML(o.quantity || 1)} টি</p>
             <p><b>💰 বিক্রয়মূল্য:</b> ${escapeHTML(o.sell_price ?? '—')} ৳</p>
-            <p><b>📌 স্ট্যাটাস:</b> <span style="color:${o.status === 'delivered' ? '#28a745' : 'red'};">${escapeHTML(o.status)}</span></p>
-            ${o.status === 'delivered' ? '<p style="color:#28a745;font-weight:bold;">✅ ডেলিভারড</p>' : `<button onclick="setOrderStatus('${escapeAttr(o.id)}','delivered')" style="background:#28a745;color:white;border:0;padding:8px 12px;border-radius:5px;cursor:pointer;margin-top:6px;">✅ Delivered</button>`}`;
+            <p><b>📌 স্ট্যাটাস:</b> <span style="color:${o.status === 'delivered' ? '#28a745' : (o.status === 'rejected' ? '#dc3545' : '#e67e22')};">${escapeHTML(o.status)}</span></p>
+            ${o.status === 'rejected' ? `<p style="color:#dc3545;"><b>কারণ:</b> ${escapeHTML(o.reject_reason || '—')}</p>` : ''}
+            ${o.status === 'delivered' ? '<p style="color:#28a745;font-weight:bold;">✅ ডেলিভারড</p>' : (o.status === 'rejected' ? '<p style="color:#dc3545;font-weight:bold;">❌ রিজেক্টেড</p>' : `<div style="display:flex;gap:8px;margin-top:6px;"><button onclick="setOrderStatus('${escapeAttr(o.id)}','delivered')" style="flex:1;background:#28a745;color:white;border:0;padding:8px 12px;border-radius:5px;cursor:pointer;">✅ Delivered</button><button onclick="rejectOrder('${escapeAttr(o.id)}')" style="flex:1;background:#dc3545;color:white;border:0;padding:8px 12px;border-radius:5px;cursor:pointer;">❌ Reject</button></div>`)}`;
         list.appendChild(div);
     });
 };
 
-window.setOrderStatus = async function(id, status){
-    const { data, error } = await sb.from('orders').update({ status }).eq('id', id).select();
+window.setOrderStatus = async function(id, status, extra){
+    const { data, error } = await sb.from('orders').update(Object.assign({ status }, extra || {})).eq('id', id).eq('status', 'pending').select();
     if (error) { alert('Error: ' + error.message); return; }
-    if (!data || !data.length) { alert('❌ আপডেট হয়নি। orders টেবিলে অ্যাডমিনের UPDATE পলিসি (RLS) নেই।'); return; }
-    alert('✅ স্ট্যাটাস আপডেট হয়েছে');
+    if (!data || !data.length) { alert('❌ আপডেট হয়নি। অর্ডারটি আর pending নেই, অথবা অ্যাডমিনের UPDATE পলিসি (RLS) নেই।'); loadAdminOrders(); return; }
+    alert(status === 'rejected' ? '❌ অর্ডার রিজেক্ট করা হয়েছে' : '✅ স্ট্যাটাস আপডেট হয়েছে');
     loadAdminOrders();
+};
+
+window.rejectOrder = async function(id){
+    const reason = prompt("রিজেক্ট করার কারণ লিখুন (যেমন: ভুয়া অর্ডার, ফোন বন্ধ):");
+    if (reason === null) return;
+    if (!confirm("এই অর্ডারটি রিজেক্ট করবেন? রিজেক্ট করলে কোনো কয়েন যোগ হবে না।")) return;
+    await setOrderStatus(id, 'rejected', { reject_reason: reason.trim() || 'Admin rejected' });
 };
 
 // ================= CHAT =================
@@ -1336,20 +1350,34 @@ window.openOrderModal = function(id, name, price){
     document.getElementById('orderProductPrice').innerText = price;
     document.getElementById('buyerName').value = currentProfile?.name || "";
     document.getElementById('sellPriceInput').value = "";
+    document.getElementById('orderSize').value = "";
+    document.getElementById('orderQty').value = 1;
+    document.getElementById('orderTotalDisplay').innerText = "মোট দাম: " + currentProductBasePrice + " ৳";
     const d = document.getElementById('profitDisplay');
     d.innerText = "আপনার লাভ: ০ ৳ (০ কয়েন)"; d.style.color = "#0a8754";
     document.getElementById('orderModal').style.display = 'flex';
 };
 
+function getOrderQty(){
+    const q = parseInt(document.getElementById('orderQty').value, 10);
+    return (q && q > 0) ? Math.min(q, 100) : 1;
+}
+
 window.showMyProfit = function(){
+    const qty = getOrderQty();
+    const totalBase = currentProductBasePrice * qty;
+    document.getElementById('orderTotalDisplay').innerText = "মোট দাম (" + qty + " টি): " + totalBase + " ৳";
     const raw = document.getElementById("sellPriceInput").value;
     const display = document.getElementById("profitDisplay");
     if (!raw) { display.innerText = "আপনার লাভ: ০ ৳ (০ কয়েন)"; display.style.color = "#333"; return; }
-    const profitTk = (parseFloat(raw) || 0) - currentProductBasePrice;
-    // ১০০০ কয়েন = ১০০ টাকা ধরে: ১ টাকা = ১০ কয়েন
-    const profitCoins = Math.floor(profitTk * 10);
-    if (profitTk > 0) { display.innerText = `আপনার লাভ: ${profitTk} ৳ (${profitCoins} কয়েন)`; display.style.color = "#0a8754"; }
-    else if (profitTk < 0) { display.innerText = `আপনার লস হচ্ছে: ${Math.abs(profitTk)} ৳`; display.style.color = "#dc3545"; }
+    const profitTk = ((parseFloat(raw) || 0) - currentProductBasePrice) * qty;
+    if (profitTk > 0) {
+        // সর্বোচ্চ লাভ: মোট দামের ৫০% (সার্ভারের নিয়মের সাথে মিল)
+        const capped = Math.min(profitTk, totalBase * 0.5);
+        const coins = Math.floor(capped * 10);
+        display.innerText = `আপনার লাভ: ${profitTk} ৳ (${coins} কয়েন)` + (capped < profitTk ? " — সর্বোচ্চ ৫০% পর্যন্ত কয়েন পাবেন" : "");
+        display.style.color = "#0a8754";
+    } else if (profitTk < 0) { display.innerText = `আপনার লস হচ্ছে: ${Math.abs(profitTk)} ৳`; display.style.color = "#dc3545"; }
     else { display.innerText = "আপনার লাভ: ০ ৳ (০ কয়েন)"; display.style.color = "#333"; }
 };
 
@@ -1357,12 +1385,18 @@ window.submitOrder = async function(){
     const name = document.getElementById('buyerName').value.trim();
     const phone = document.getElementById('buyerPhone').value.trim();
     const address = document.getElementById('buyerAddress').value.trim();
-    const price = parseFloat(document.getElementById('orderProductPrice').innerText);
-    const sellPrice = parseFloat(document.getElementById('sellPriceInput').value) || null;
+    const size = document.getElementById('orderSize').value.trim();
+    const qty = getOrderQty();
+    const unitSell = parseFloat(document.getElementById('sellPriceInput').value) || null;
     if (!name || !phone || !address) { alert("সব তথ্য পূরণ করুন।"); return; }
+    if (!/^(\+?88)?01[3-9]\d{8}$/.test(phone.replace(/[\s-]/g, ''))) { alert("সঠিক মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।"); return; }
+    if (address.length < 10) { alert("সম্পূর্ণ ঠিকানা লিখুন।"); return; }
     const { error } = await sb.from('orders').insert({
         user_id: currentUser.id, product_id: currentOrderProductId,
-        buyer_name: name, phone, address, total_price: price, sell_price: sellPrice, status: 'pending'
+        buyer_name: name, phone, address, size: size || null, quantity: qty,
+        total_price: currentProductBasePrice * qty,
+        sell_price: unitSell ? unitSell * qty : null,
+        status: 'pending'
     });
     if (error) alert("❌ অর্ডার করা যায়নি: " + error.message);
     else { alert("✅ অর্ডার সফল হয়েছে! আমরা শীঘ্রই আপনার সাথে যোগাযোগ করব।"); document.getElementById('orderModal').style.display = 'none'; }
