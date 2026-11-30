@@ -173,6 +173,14 @@ header{gap:8px;padding:0 10px;}
             <button id="watch-ad-btn" onclick="startAdWatch()" disabled style="background-color:#6c757d;color:white;border:none;padding:12px 24px;font-size:16px;border-radius:6px;cursor:pointer;font-weight:bold;">অপেক্ষা করুন...</button>
         </div>
 
+        <div id="lotteryCard" style="margin:20px 0;padding:15px;border:1px solid #ddd;border-radius:10px;background:#fffaf0;text-align:center;">
+            <h4 style="margin-bottom:8px;">🎫 লটারি <span id="lotRound"></span></h4>
+            <p style="font-size:14px;">বিক্রিত টিকিট: <b id="lotSold">0</b> | আমার টিকিট: <b id="lotMine">0</b></p>
+            <p style="font-size:14px;margin:4px 0;">🏆 বর্তমান পুরস্কার: <b id="lotPrize">0</b> 🪙</p>
+            <p id="lotWinner" style="font-size:13px;color:#0a8754;margin:6px 0;"></p>
+            <button id="lotBtn" onclick="buyLotteryTicket()" disabled style="background:#ff9800;color:white;border:none;padding:10px 20px;border-radius:6px;font-size:15px;cursor:pointer;font-weight:bold;">লোড হচ্ছে...</button>
+        </div>
+
         <button onclick="logoutUser()">Logout</button>
         <button id="btnEnableNotifications" onclick="subscribeUserToPush()" style="background:#1677ff;color:white;border:0;margin-top:10px;">🔔 নোটিফিকেশন চালু করুন</button>
         <button id="btnAdminPanel" style="display:none;background:#28a745;color:white;border:0;margin-left:10px;" onclick="openAdminPanel()">👑 Admin panel</button>
@@ -202,6 +210,13 @@ header{gap:8px;padding:0 10px;}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
         <h2>👑 অ্যাডমিন প্যানেল</h2>
         <button onclick="closeAdminPanel()" style="background:#eee;border:0;padding:8px 15px;border-radius:5px;cursor:pointer;">← ফিরে যান</button>
+    </div>
+    <div style="background:#fff;padding:15px;border-radius:10px;margin-bottom:20px;border:1px solid #ddd;">
+        <h3>🎫 লটারি নিয়ন্ত্রণ</h3>
+        <div style="display:flex;gap:10px;margin-top:10px;">
+            <button onclick="adminDrawLottery()" style="flex:1;background:#6f42c1;color:white;border:0;padding:10px;border-radius:5px;cursor:pointer;">🎲 বিজয়ী নির্বাচন</button>
+            <button onclick="adminNewLotteryRound()" style="flex:1;background:#17a2b8;color:white;border:0;padding:10px;border-radius:5px;cursor:pointer;">➕ নতুন রাউন্ড</button>
+        </div>
     </div>
     <div style="background:#fff;padding:15px;border-radius:10px;margin-bottom:20px;border:1px solid #ddd;">
         <h3>🛍️ নতুন পণ্য যোগ করুন</h3>
@@ -417,6 +432,7 @@ if (sb) {
                 await updateHeaderCoinCount();
                 checkAdminStatus();
                 checkAdAvailability();
+                loadLotteryStats();
                 await loadPosts();
                 const params = new URLSearchParams(window.location.search);
                 const chatWithId = params.get('chat_with'), chatWithName = params.get('name');
@@ -1252,6 +1268,55 @@ async function completeAdReward(){
     else if (data === 'SUCCESS') { alert(`✅ অভিনন্দন! আপনার ${REWARD_COINS} কয়েন যোগ হয়েছে!`); updateHeaderCoinCount(); }
     checkAdAvailability();
 }
+
+// ================= LOTTERY =================
+async function loadLotteryStats(){
+    const btn = document.getElementById('lotBtn');
+    if (!btn) return;
+    if (!currentUser) { btn.disabled = true; btn.innerText = "আগে লগইন করুন"; return; }
+    const { data, error } = await sb.rpc('get_lottery_stats');
+    if (error || !data) { btn.disabled = true; btn.innerText = "লটারি পাওয়া যায়নি"; console.error(error); return; }
+    if (!data.round_id) { btn.disabled = true; btn.innerText = "কোনো রাউন্ড নেই"; return; }
+    document.getElementById('lotRound').innerText = "(রাউন্ড #" + data.round_id + ")";
+    document.getElementById('lotSold').innerText = data.total_tickets;
+    document.getElementById('lotMine').innerText = data.my_tickets;
+    document.getElementById('lotPrize').innerText = data.prize;
+    const w = document.getElementById('lotWinner');
+    if (data.status === 'drawn') {
+        w.innerText = `🎉 বিজয়ী: ${data.winner_name || ''} (${data.winner_ticket}) — ${data.prize_coins} কয়েন`;
+        btn.disabled = true; btn.innerText = "এই রাউন্ড শেষ";
+    } else {
+        w.innerText = "";
+        btn.disabled = false; btn.innerText = `🎫 টিকিট কিনুন (${data.price} কয়েন)`;
+    }
+}
+
+window.buyLotteryTicket = async function(){
+    const btn = document.getElementById('lotBtn');
+    if (!currentUser) { alert("আগে Login করুন।"); return; }
+    if (!confirm("টিকিট কিনলে কয়েন কেটে নেওয়া হবে এবং ফেরত পাওয়া যাবে না। কিনতে চান?")) return;
+    btn.disabled = true; btn.innerText = "প্রসেসিং হচ্ছে...";
+    const { data, error } = await sb.rpc('buy_lottery_ticket');
+    if (error) { alert("❌ " + error.message.replace('ERROR: ', '')); }
+    else { alert("🎉 টিকিট কেনা সফল!\nটিকিট নম্বর: " + data); }
+    await loadProfile(); renderProfile(); await updateHeaderCoinCount();
+    loadLotteryStats();
+};
+
+window.adminDrawLottery = async function(){
+    if (!confirm("এখনই বিজয়ী নির্বাচন করবেন? এরপর এই রাউন্ডে আর টিকিট কেনা যাবে না।")) return;
+    const { data, error } = await sb.rpc('draw_lottery');
+    if (error) { alert("❌ " + error.message); return; }
+    alert(`🎉 বিজয়ী: ${data.winner}\nটিকিট: ${data.ticket}\nপুরস্কার: ${data.prize} কয়েন`);
+    loadLotteryStats();
+};
+
+window.adminNewLotteryRound = async function(){
+    const { error } = await sb.rpc('new_lottery_round');
+    if (error) { alert("❌ " + error.message); return; }
+    alert("✅ নতুন রাউন্ড শুরু হয়েছে");
+    loadLotteryStats();
+};
 
 // ================= SHOP =================
 let allProducts = [], currentOrderProductId = null, currentProductBasePrice = 0;
