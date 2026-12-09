@@ -101,6 +101,11 @@ header{gap:8px;padding:0 10px;}
 .categories{scrollbar-width:none;-ms-overflow-style:none;}
 .categories::-webkit-scrollbar{display:none;}
 }
+.cpa-task-box{background:#fff;border:2px solid #27ae60;border-radius:12px;padding:20px;margin:20px 0;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.08);}
+.cpa-task-box h3{color:#2c3e50;margin-top:0;}
+.warning-note{background:#fff3cd;color:#856404;padding:12px;border-radius:8px;font-size:13px;margin:15px 0;text-align:left;line-height:1.5;}
+#cpa-btn{background:#27ae60;color:#fff;border:none;padding:13px 20px;font-size:16px;font-weight:bold;border-radius:8px;cursor:pointer;width:100%;}
+#cpa-btn:hover{background:#219150;}
 </style>
 <link rel="icon" type="image/png" href="./icon-512.png">
 <link rel="manifest" href="/manifest.json">
@@ -173,6 +178,21 @@ header{gap:8px;padding:0 10px;}
             <button id="watch-ad-btn" onclick="startAdWatch()" disabled style="background-color:#6c757d;color:white;border:none;padding:12px 24px;font-size:16px;border-radius:6px;cursor:pointer;font-weight:bold;">অপেক্ষা করুন...</button>
         </div>
 
+        <div class="cpa-task-box">
+            <h3>🎁 ডেইলি স্পেশাল অফার ও টাস্ক</h3>
+            <p>নিচের বাটনে ক্লিক করে ফোনের জন্য চালু থাকা অফারগুলো সম্পন্ন করুন। সফল কাজের জন্য পাবেন <strong>সর্বোচ্চ ১০০ কয়েন (১০ টাকা)</strong> বোনাস!</p>
+            <div class="warning-note">
+                ⚠️ <strong>জরুরি নির্দেশনা:</strong>
+                <ul style="margin:5px 0 0 18px;padding:0;">
+                    <li>বিকাশ বা নগদ খোলা আছে এমন সিম এবং ব্যালেন্স থাকা সিম ব্যবহার করবেন না।</li>
+                    <li>কাজটি করার সময় কোনো VPN ব্যবহার করবেন না।</li>
+                    <li>একটি ডিভাইস থেকে একটি অফার একবারই করা যাবে।</li>
+                    <li>কাজ যাচাইয়ের পর অ্যাডমিন আপনার অ্যাকাউন্টে কয়েন যোগ করে দেবেন (কিছু সময় লাগতে পারে)।</li>
+                </ul>
+            </div>
+            <button id="cpa-btn" onclick="openCpaSmartOffer()">🚀 নতুন কাজ দেখুন ও শুরু করুন</button>
+        </div>
+
         <div id="lotteryCard" style="margin:20px 0;padding:15px;border:1px solid #ddd;border-radius:10px;background:#fffaf0;text-align:center;">
             <h4 style="margin-bottom:8px;">🎫 লটারি <span id="lotRound"></span></h4>
             <p style="font-size:14px;">বিক্রিত টিকিট: <b id="lotSold">0</b> | আমার টিকিট: <b id="lotMine">0</b></p>
@@ -221,11 +241,7 @@ header{gap:8px;padding:0 10px;}
     <div style="background:#fff;padding:15px;border-radius:10px;margin-bottom:20px;border:1px solid #ddd;">
         <h3>🛍️ নতুন পণ্য যোগ করুন</h3>
         <input type="text" id="pName" placeholder="পণ্যের নাম" style="width:100%;padding:8px;margin:5px 0;">
-        <select id="pCategory" style="width:100%;padding:8px;margin:5px 0;">
-            <option value="পোশাক">পোশাক</option>
-            <option value="গাছ">নার্সারি (গাছ)</option>
-            <option value="কসমেটিকস">কসমেটিকস</option>
-        </select>
+        <select id="pCategory" style="width:100%;padding:8px;margin:5px 0;"></select>
         <input type="number" id="pPrice" placeholder="দাম (টাকা)" style="width:100%;padding:8px;margin:5px 0;">
         <textarea id="pDesc" rows="4" placeholder="পণ্যের বিবরণ (সাইজ, কোয়ালিটি, বিস্তারিত...)" style="width:100%;padding:8px;margin:5px 0;"></textarea>
         <input type="file" id="pImage" accept="image/*" style="width:100%;padding:8px;margin:5px 0;">
@@ -244,7 +260,7 @@ header{gap:8px;padding:0 10px;}
         <button onclick="showPopular()">🔥 জনপ্রিয়</button>
         <button>🆕 নতুন</button>
         <button>📷 ছবি</button>
-        <button onclick="openShop()">🛍️ শপ</button>
+        <button onclick="openShopPicker()">🛍️ শপ</button>
         <button>🎥 ভিডিও</button>
         <button>🌳 প্রকৃতি</button>
         <button>📰 তথ্য</button>
@@ -280,12 +296,7 @@ header{gap:8px;padding:0 10px;}
         </div>
 
         <div id="shopSection" style="display:none;background:#f5f5f5;padding:10px;min-height:100vh;">
-            <div style="display:flex;overflow-x:auto;gap:10px;padding-bottom:10px;margin-bottom:15px;scrollbar-width:none;">
-                <button onclick="filterShop('All',this)" class="cat-btn" style="padding:8px 15px;border-radius:20px;border:1px solid #ddd;background:#ff5722;color:white;white-space:nowrap;">সব</button>
-                <button onclick="filterShop('পোশাক',this)" class="cat-btn" style="padding:8px 15px;border-radius:20px;border:1px solid #ddd;background:white;white-space:nowrap;">পোশাক</button>
-                <button onclick="filterShop('গাছ',this)" class="cat-btn" style="padding:8px 15px;border-radius:20px;border:1px solid #ddd;background:white;white-space:nowrap;">নার্সারি</button>
-                <button onclick="filterShop('কসমেটিকস',this)" class="cat-btn" style="padding:8px 15px;border-radius:20px;border:1px solid #ddd;background:white;white-space:nowrap;">কসমেটিকস</button>
-            </div>
+            <div id="shopCats" style="display:flex;overflow-x:auto;gap:10px;padding-bottom:10px;margin-bottom:15px;scrollbar-width:none;"></div>
             <div id="productGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;"></div>
         </div>
 
@@ -298,7 +309,7 @@ header{gap:8px;padding:0 10px;}
     <button onclick="showPopular()">🔥<br>Popular</button>
     <button onclick="showUploadForm()">➕<br>Upload</button>
     <button>📷<br>Photo</button>
-    <button onclick="openShop()">🛍️<br>শপ</button>
+    <button onclick="openShopPicker()">🛍️<br>শপ</button>
     <button onclick="showProfile()">👤<br>Profile</button>
 </div>
 
@@ -318,6 +329,16 @@ header{gap:8px;padding:0 10px;}
                 <button onclick="sendMessage()">Send</button>
             </div>
         </div>
+    </div>
+</div>
+
+<div id="shopPickerModal" onclick="if(event.target===this)closeShopPicker()" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:10000;justify-content:center;align-items:center;">
+    <div style="background:white;border-radius:10px;width:88%;max-width:340px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #ddd;">
+            <h3 style="margin:0;">🛍️ ক্যাটাগরি বাছুন</h3>
+            <button onclick="closeShopPicker()" style="background:none;border:none;font-size:22px;cursor:pointer;">✕</button>
+        </div>
+        <div id="shopPickerList" style="overflow-y:auto;"></div>
     </div>
 </div>
 
@@ -1269,6 +1290,16 @@ async function completeAdReward(){
     checkAdAvailability();
 }
 
+// ================= CPAGrip TASK =================
+const CPAGRIP_SMART_LINK = "https://optilinklock.com/1923501";
+
+window.openCpaSmartOffer = function(){
+    if (!currentUser) { alert("⚠️ কাজ শুরু করার আগে দয়া করে আপনার অ্যাকাউন্টে লগইন করুন!"); return; }
+    if (!currentUser.email_confirmed_at) { alert("আগে Email Verify করুন।"); return; }
+    const sep = CPAGRIP_SMART_LINK.includes('?') ? '&' : '?';
+    window.open(CPAGRIP_SMART_LINK + sep + "tracking_id=" + encodeURIComponent(currentUser.id), '_blank');
+};
+
 // ================= LOTTERY =================
 async function loadLotteryStats(){
     const btn = document.getElementById('lotBtn');
@@ -1318,10 +1349,67 @@ window.adminNewLotteryRound = async function(){
     loadLotteryStats();
 };
 
+// ================= MENU & CATEGORIES =================
+// নতুন ক্যাটাগরি যোগ করতে শুধু এই তালিকায় এক লাইন যোগ করুন (v = ডাটাবেসে সেভ হওয়া নাম, l = দেখানো নাম)
+const SHOP_CATEGORIES = [
+    { v: 'পোশাক', l: 'পোশাক', i: '👕' },
+    { v: 'শাড়ী', l: 'শাড়ী', i: '🥻' },
+    { v: 'থ্রিপিচ', l: 'থ্রিপিচ', i: '👗' },
+    { v: 'পাঞ্জাবি', l: 'পাঞ্জাবি', i: '🧥' },
+    { v: 'বোরকা', l: 'বোরকা ও হিজাব', i: '🧕' },
+    { v: 'শিশুদের পোশাক', l: 'শিশুদের পোশাক', i: '🧒' },
+    { v: 'জুতা ও ব্যাগ', l: 'জুতা ও ব্যাগ', i: '👜' },
+    { v: 'গাছ', l: 'নার্সারি (গাছ)', i: '🌱' },
+    { v: 'কসমেটিকস', l: 'কসমেটিকস', i: '💄' }
+];
+
+window.openShopPicker = function(){ document.getElementById('shopPickerModal').style.display = 'flex'; };
+window.closeShopPicker = function(){ document.getElementById('shopPickerModal').style.display = 'none'; };
+
+window.filterShop = function(category){
+    document.querySelectorAll('.cat-btn').forEach(b => {
+        const on = b.dataset.cat === category;
+        b.style.background = on ? '#ff5722' : 'white';
+        b.style.color = on ? 'white' : 'black';
+        if (on) b.scrollIntoView({ inline: 'center', block: 'nearest' });
+    });
+    renderProducts(category === 'All' ? allProducts : allProducts.filter(p => p.category === category));
+};
+
+function initCategories(){
+    // শপের ক্যাটাগরি বার
+    const bar = document.getElementById('shopCats');
+    bar.innerHTML = '';
+    [{ v: 'All', l: 'সব', i: '' }].concat(SHOP_CATEGORIES).forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'cat-btn';
+        b.dataset.cat = c.v;
+        b.textContent = c.l;
+        b.style.cssText = 'padding:8px 15px;border-radius:20px;border:1px solid #ddd;background:' + (c.v === 'All' ? '#ff5722;color:white' : 'white') + ';white-space:nowrap;cursor:pointer;';
+        b.onclick = () => filterShop(c.v);
+        bar.appendChild(b);
+    });
+    // অ্যাডমিনের পণ্য যোগ ফর্ম
+    const sel = document.getElementById('pCategory');
+    sel.innerHTML = '';
+    SHOP_CATEGORIES.forEach(c => { const o = document.createElement('option'); o.value = c.v; o.textContent = c.l; sel.appendChild(o); });
+    // শপ বাটনে চাপলে যে ক্যাটাগরি তালিকা আসবে
+    const list = document.getElementById('shopPickerList');
+    list.innerHTML = '';
+    [{ v: 'All', l: 'সব পণ্য', i: '🛍️' }].concat(SHOP_CATEGORIES).forEach(c => {
+        const b = document.createElement('button');
+        b.textContent = c.i + ' ' + c.l;
+        b.style.cssText = 'display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eee;background:white;padding:13px 16px;font-size:15px;cursor:pointer;';
+        b.onclick = () => { closeShopPicker(); openShop(c.v); };
+        list.appendChild(b);
+    });
+}
+initCategories();
+
 // ================= SHOP =================
 let allProducts = [], currentOrderProductId = null, currentProductBasePrice = 0;
 
-window.openShop = async function(){
+window.openShop = async function(category){
     document.getElementById('feed').style.display = 'none';
     document.querySelector('.categories').style.display = 'none';
     document.querySelector('.upload-box').classList.remove('show');
@@ -1331,7 +1419,7 @@ window.openShop = async function(){
     const { data, error } = await sb.from('products').select('*').eq('is_active', true).order('created_at', { ascending: false });
     if (error) { grid.innerHTML = '<p>লোড করা যায়নি।</p>'; return; }
     allProducts = data || [];
-    renderProducts(allProducts);
+    filterShop(typeof category === 'string' ? category : 'All');
 };
 
 function renderProducts(products){
@@ -1400,12 +1488,6 @@ window.downloadProductImage = async function(prod){
     }
 };
 
-window.filterShop = function(category, btn){
-    document.querySelectorAll('.cat-btn').forEach(b => { b.style.background = 'white'; b.style.color = 'black'; });
-    btn.style.background = '#ff5722';
-    btn.style.color = 'white';
-    renderProducts(category === 'All' ? allProducts : allProducts.filter(p => p.category === category));
-};
 
 window.openOrderModal = function(id, name, price){
     if (!currentUser) { alert("অর্ডার করতে আগে লগইন করুন।"); return; }
